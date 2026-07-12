@@ -12,8 +12,7 @@ intents.members = True
 
 bot = commands.Bot(
     command_prefix=PREFIX,
-    intents=intents,
-    help_command=None
+    intents=intents
 )
 
 # Cogs to load
@@ -108,6 +107,109 @@ async def reload(ctx):
             color=0xe74c3c
         )
         await ctx.send(embed=embed)
+
+@bot.command(name='help', aliases=['مساعدة', 'اوامر'])
+async def help_command(ctx, category=None):
+    """عرض جميع الأوامر"""
+    
+    if category == 'admin' or category == 'ادارة':
+        embed = discord.Embed(title='🛡️ أوامر الإدارة', color=0xe74c3c)
+        embed.add_field(name='📦 المنتجات', value=(
+            '`!add-product` - إضافة منتج\n'
+            '`!edit-product <رقم>` - تعديل منتج\n'
+            '`!delete-product <رقم>` - حذف منتج\n'
+            '`!view-product <رقم>` - عرض منتج'
+        ), inline=False)
+        embed.add_field(name='📋 الطلبات', value=(
+            '`!orders` - جميع الطلبات\n'
+            '`!confirm <رقم>` - تأكيد الدفع\n'
+            '`!deliver <رقم>` - تأكيد التسليم\n'
+            '`!cancel <رقم>` - إلغاء طلب'
+        ), inline=False)
+        embed.add_field(name='📊 المالية', value=(
+            '`!finance` - التقرير المالي\n'
+            '`!daily-report` - تقرير يومي\n'
+            '`!stats` - إحصائيات\n'
+            '`!top-buyers` - أفضل المشترين\n'
+            '`!top-products` - أفضل المنتجات'
+        ), inline=False)
+    
+    elif category == 'ticket' or category == 'تكت':
+        embed = discord.Embed(title='🎫 أوامر التكتات', color=0x1abc9c)
+        embed.add_field(name='📋 الأوامر', value=(
+            '`!ticket-panel` - إرسال زر فتح التكتات\n'
+            '`!tickets` - جميع التكتات\n'
+            '`!ticket <رقم>` - تفاصيل تكت\n'
+            '`!close [رقم]` - إغلاق تكت\n'
+            '`!add <عضو>` - إضافة شخص\n'
+            '`!remove <عضو>` - حذف شخص\n'
+            '`!rename <اسم>` - إعادة تسمية'
+        ), inline=False)
+        embed.add_field(name='🔘 الأزرار داخل التكت', value=(
+            '`📦 المنتجات` - عرض المنتجات\n'
+            '`✅ استلام` - استلام التكت (إدارة)\n'
+            '`🔒 إغلاق` - إغلاق التكت (إدارة)'
+        ), inline=False)
+    
+    elif category == 'shop' or category == 'متجر':
+        embed = discord.Embed(title='🛒 أوامر المتجر', color=0x9b59b6)
+        embed.add_field(name='📋 الأوامر', value=(
+            '`!shop` - عرض جميع المنتجات\n'
+            '`!shop <تصنيف>` - فلتر بالتصنيف\n'
+            '`!buy <رقم>` - شراء منتج\n'
+            '`!order <رقم>` - تفاصيل طلب\n'
+            '`!myorders` - طلباتي\n'
+            '`!profile` - ملفي الشخصي\n'
+            '`!leaderboard` - لوحة المتصدرين'
+        ), inline=False)
+    
+    elif category == 'setup' or category == 'إعدادات':
+        embed = discord.Embed(title='⚙️ أوامر الإعدادات', color=0x3498db)
+        embed.add_field(name='📋 الأوامر', value=(
+            '`!setup` - فتح لوحة الإعدادات\n'
+            '`!settings` - عرض الإعدادات\n'
+            '`!set <مفتاح> <قيمة>` - تعيين إعداد'
+        ), inline=False)
+    
+    else:
+        embed = discord.Embed(
+            title='📖 جميع الأوامر',
+            description=f'استخدم `{PREFIX}help <قسم>` للتفاصيل',
+            color=0x3498db
+        )
+        embed.add_field(
+            name='🛒 المتجر',
+            value=f'`{PREFIX}help shop`',
+            inline=True
+        )
+        embed.add_field(
+            name='🛡️ الإدارة',
+            value=f'`{PREFIX}help admin`',
+            inline=True
+        )
+        embed.add_field(
+            name='🎫 التكتات',
+            value=f'`{PREFIX}help ticket`',
+            inline=True
+        )
+        embed.add_field(
+            name='⚙️ الإعدادات',
+            value=f'`{PREFIX}help setup`',
+            inline=True
+        )
+        embed.add_field(
+            name='📋 أوامر سريعة',
+            value=(
+                f'`{PREFIX}shop` - المتجر\n'
+                f'`{PREFIX}buy <رقم>` - شراء\n'
+                f'`{PREFIX}profile` - ملفي\n'
+                f'`{PREFIX}myorders` - طلباتي'
+            ),
+            inline=False
+        )
+        embed.set_footer(text=f'البريفكس: {PREFIX}')
+    
+    await ctx.send(embed=embed)
 
 async def main():
     # Connect to database
