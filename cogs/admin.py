@@ -11,7 +11,7 @@ class Admin(commands.Cog):
         self.bot = bot
     
     @commands.command(name='add-product', aliases=['اضافة'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def add_product(self, ctx):
         """إضافة منتج جديد"""
         embed = discord.Embed(
@@ -83,7 +83,7 @@ class Admin(commands.Cog):
             await ctx.send(embed=embed)
     
     @commands.command(name='edit-product', aliases=['تعديل'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def edit_product(self, ctx, product_id: int):
         """تعديل منتج"""
         product = await db.get_product(product_id)
@@ -152,7 +152,7 @@ class Admin(commands.Cog):
             await ctx.send(embed=embed)
     
     @commands.command(name='delete-product', aliases=['حذف'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def delete_product(self, ctx, product_id: int):
         """حذف منتج"""
         product = await db.get_product(product_id)
@@ -190,7 +190,7 @@ class Admin(commands.Cog):
             await ctx.send(embed=embed)
     
     @commands.command(name='orders', aliases=['الطلبات'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def list_orders(self, ctx, status=None):
         """عرض جميع الطلبات"""
         orders = await db.get_all_orders(status=status)
@@ -217,7 +217,7 @@ class Admin(commands.Cog):
         await ctx.send(embed=embed)
     
     @commands.command(name='confirm', aliases=['تأكيد'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def confirm_order(self, ctx, order_id: str):
         """تأكيد استلام الدفع"""
         order = await db.get_order(order_id)
@@ -250,7 +250,7 @@ class Admin(commands.Cog):
             pass
     
     @commands.command(name='deliver', aliases=['تسليم'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def deliver_order(self, ctx, order_id: str):
         """تأكيد تسليم الطلب"""
         order = await db.get_order(order_id)
@@ -285,7 +285,7 @@ class Admin(commands.Cog):
             pass
     
     @commands.command(name='cancel', aliases=['إلغاء'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def cancel_order(self, ctx, order_id: str):
         """إلغاء طلب"""
         order = await db.get_order(order_id)
@@ -316,7 +316,7 @@ class Admin(commands.Cog):
             pass
     
     @commands.command(name='view-product', aliases=['عرض'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def view_product(self, ctx, product_id: int):
         """عرض تفاصيل منتج"""
         product = await db.get_product(product_id)

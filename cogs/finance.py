@@ -10,7 +10,7 @@ class Finance(commands.Cog):
         self.bot = bot
     
     @commands.command(name='finance', aliases=['المالية'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def finance(self, ctx, period='month'):
         """عرض التقرير المالي"""
         days = {
@@ -32,7 +32,7 @@ class Finance(commands.Cog):
         await ctx.send(embed=embed)
     
     @commands.command(name='top-buyers', aliases=['أفضل_المشترين'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def top_buyers(self, ctx):
         """عرض أفضل المشترين"""
         users = await db.get_top_buyers(10)
@@ -40,7 +40,7 @@ class Finance(commands.Cog):
         await ctx.send(embed=embed)
     
     @commands.command(name='top-products', aliases=['أفضل_المنتجات'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def top_products(self, ctx):
         """عرض أكثر المنتجات مبيعاً"""
         products = await db.get_top_products(10)
@@ -48,7 +48,7 @@ class Finance(commands.Cog):
         await ctx.send(embed=embed)
     
     @commands.command(name='stats', aliases=['إحصائيات'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def stats(self, ctx):
         """عرض إحصائيات سريعة"""
         summary = await db.get_finance_summary(30)
@@ -74,7 +74,7 @@ class Finance(commands.Cog):
         await ctx.send(embed=embed)
     
     @commands.command(name='daily-report', aliases=['تقرير_يومي'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def daily_report(self, ctx):
         """تقرير يومي"""
         summary = await db.get_finance_summary(1)

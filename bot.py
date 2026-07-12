@@ -89,7 +89,7 @@ async def ping(ctx):
     await ctx.send(embed=embed)
 
 @bot.command(name='reload')
-@commands.is_admin()
+@commands.has_permissions(administrator=True)
 async def reload(ctx):
     """Reload all cogs"""
     try:

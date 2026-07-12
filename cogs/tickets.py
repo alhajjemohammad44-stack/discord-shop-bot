@@ -16,7 +16,7 @@ class Tickets(commands.Cog):
         self.bot.add_view(OpenTicketButton())
     
     @commands.command(name='ticket-panel', aliases=['لوحة_التكتات'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def ticket_panel(self, ctx):
         """إرسال لوحة فتح التكتات"""
         embed = discord.Embed(
@@ -39,7 +39,7 @@ class Tickets(commands.Cog):
         await ctx.send(embed=embed, view=OpenTicketButton())
     
     @commands.command(name='tickets', aliases=['التكتات'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def list_tickets(self, ctx, status=None):
         """عرض جميع التكتات"""
         tickets = await db.get_all_tickets(status=status)
@@ -69,7 +69,7 @@ class Tickets(commands.Cog):
         await ctx.send(embed=embed)
     
     @commands.command(name='ticket', aliases=['تكت'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def view_ticket(self, ctx, ticket_id: str):
         """عرض تفاصيل تكت"""
         ticket = await db.get_ticket(ticket_id)
@@ -110,7 +110,7 @@ class Tickets(commands.Cog):
         await ctx.send(embed=embed)
     
     @commands.command(name='close', aliases=['إغلاق'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def close_ticket(self, ctx, ticket_id: str = None):
         """إغلاق تكت"""
         # If no ticket_id, try to close current channel's ticket
@@ -158,7 +158,7 @@ class Tickets(commands.Cog):
         await ctx.channel.delete(reason=f'Ticket {ticket_id} closed by {ctx.author}')
     
     @commands.command(name='add', aliases=['اضافة_شخص'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def add_to_ticket(self, ctx, member: discord.Member):
         """إضافة شخص للتكت"""
         ticket = await db.get_ticket_by_channel(ctx.channel.id)
@@ -183,7 +183,7 @@ class Tickets(commands.Cog):
         await ctx.send(embed=embed)
     
     @commands.command(name='remove', aliases=['حذف_شخص'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def remove_from_ticket(self, ctx, member: discord.Member):
         """حذف شخص من التكت"""
         ticket = await db.get_ticket_by_channel(ctx.channel.id)
@@ -203,7 +203,7 @@ class Tickets(commands.Cog):
         await ctx.send(embed=embed)
     
     @commands.command(name='rename', aliases=['إعادة_تسمية'])
-    @commands.is_admin()
+    @commands.has_permissions(administrator=True)
     async def rename_ticket(self, ctx, *, name: str):
         """إعادة تسمية التكت"""
         ticket = await db.get_ticket_by_channel(ctx.channel.id)
