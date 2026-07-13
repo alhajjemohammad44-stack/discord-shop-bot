@@ -51,7 +51,20 @@ async def on_ready():
         print(f'Failed to sync commands: {e}')
 
 @bot.event
+async def on_message(message):
+    # Ignore bot's own messages
+    if message.author.bot:
+        return
+    
+    # Process commands
+    await bot.process_commands(message)
+
+@bot.event
 async def on_command_error(ctx, error):
+    # Ignore errors from bot's own messages
+    if ctx.author.bot:
+        return
+    
     if isinstance(error, commands.CommandNotFound):
         return
     elif isinstance(error, commands.MissingRequiredArgument):
@@ -112,6 +125,10 @@ async def reload(ctx):
 @bot.command(name='help', aliases=['مساعدة', 'اوامر'])
 async def help_command(ctx, category=None):
     """عرض جميع الأوامر"""
+    
+    # Ignore bot's own messages
+    if ctx.author.bot:
+        return
     
     if category == 'admin' or category == 'ادارة':
         embed = discord.Embed(title='🛡️ أوامر الإدارة', color=0xe74c3c)
