@@ -1,17 +1,22 @@
 import discord
+import asyncio
 from discord.ext import commands
 from database.db import db
-from config import COLOR_TICKET, COLOR_INFO, COLOR_SUCCESS, COLOR_ERROR
+from config import COLOR_TICKET, COLOR_INFO, COLOR_SUCCESS, COLOR_ERROR, TICKET_STATUS
 from utils.helpers import is_admin, is_admin_dynamic, generate_order_id, create_error_embed, create_success_embed
 from utils.helpers import format_price, get_category_emoji, BOT_OWNER_ID
 from utils.settings import settings
 
 
+# ═══════════════════════════════════════════
+# زر فتح التكت (Persistent)
+# ═══════════════════════════════════════════
+
 class OpenTicketButton(discord.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
 
-    @discord.ui.button(label='فتح تكت', style=discord.ButtonStyle.green, emoji='🎫', custom_id='open_ticket永久')
+    @discord.ui.button(label='فتح تكت', style=discord.ButtonStyle.green, emoji='🎫', custom_id='ticket_open_btn')
     async def open_ticket(self, interaction: discord.Interaction, button: discord.ui.Button):
         user_id = interaction.user.id
         open_tickets = await db.get_user_tickets(user_id, status='open')
@@ -38,7 +43,7 @@ class OpenTicketButton(discord.ui.View):
             if support_role:
                 overwrites[support_role] = discord.PermissionOverwrite(view_channel=True, send_messages=True, attach_files=True, embed_links=True)
 
-        channel = await guild.create_text_channel(name=f'ticket-{interaction.user.name}', category=category, overwrites=overwrites, topic=f'Ticket for {interaction.user.name} ({interaction.user.id})')
+        channel = await guild.create_text_channel(name=f'ticket-{interaction.user.name}', category=category, overwrites=overwrites, topic=f'Ticket: {interaction.user.id}')
         await db.create_ticket(ticket_id, channel.id, user_id)
 
         embed = discord.Embed(title=f'🎫 #{ticket_id}', description=f'مرحباً {interaction.user.mention}!', color=COLOR_TICKET)
@@ -57,23 +62,55 @@ class OpenTicketButton(discord.ui.View):
         await interaction.response.send_message(embed=create_success_embed('تم الفتح', f'{channel.mention}'), ephemeral=True)
 
 
+# ═══════════════════════════════════════════
+# أزرار التكت (Persistent)
+# ═══════════════════════════════════════════
+
 class TicketButtons(discord.ui.View):
     def __init__(self, ticket_id: str):
         super().__init__(timeout=None)
         self.ticket_id = ticket_id
 
-    @discord.ui.button(label='المنتجات', style=discord.ButtonStyle.blurple, emoji='📦', custom_id='tb_products')
+    @discord.ui.button(label='المنتجات', style=discord.ButtonStyle.blurple, emoji='📦', custom_id='ticket_products_btn')
     async def show_products(self, interaction: discord.Interaction, button: discord.ui.Button):
         products = await db.get_products()
         if not products:
             await interaction.response.send_message(embed=create_error_embed('المنتجات', 'لا يوجد منتجات'), ephemeral=True)
             return
 
-        embed = discord.Embed(title='🛒 المنتجات المتاحة', description='اختر منتج:', color=COLOR_INFO)
-        view = ProductSelect(self.ticket_id, products)
+        embed = discord.Embed(title='🛒 المنتجات المتاحة', description='اختر منتج بالضغط على الزر:', color=COLOR_INFO)
+
+        view = discord.ui.View(timeout=120)
+        for p in products[:5]:
+            btn = discord.ui.Button(label=p['name'][:25], style=discord.ButtonStyle.primary, emoji=get_category_emoji(p['category']), custom_id=f'buy_{p["id"]}')
+
+            async def callback(interaction: discord.Interaction, product=p):
+                product_id = product['id']
+                product_data = await db.get_product(product_id)
+                if not product_data:
+                    await interaction.response.send_message(embed=create_error_embed('خطأ', 'المنتج غير موجود'), ephemeral=True)
+                    return
+
+                order_id = generate_order_id()
+                await db.create_order(order_id=order_id, user_id=interaction.user.id, product_id=product_id, quantity=1, total_price=product_data['price'])
+                await db.add_or_update_user(interaction.user.id, interaction.user.name)
+
+                currency = await settings.get_currency(interaction.guild.id)
+                embed = discord.Embed(title='✅ تم اختيار المنتج', color=COLOR_SUCCESS)
+                embed.add_field(name='🎮 المنتج', value=product_data['name'], inline=True)
+                embed.add_field(name='💰 السعر', value=format_price(product_data['price'], currency), inline=True)
+                embed.add_field(name='📋 رقم الطلب', value=order_id, inline=True)
+                embed.add_field(name='📱 الدفع', value='تواصل مع الأدمن لتأكيد الدفع', inline=False)
+                await interaction.response.send_message(embed=embed)
+
+                await interaction.channel.send(embed=discord.Embed(description=f'{interaction.user.mention} اختار **{product_data["name"]}** ({format_price(product_data["price"], currency)})', color=COLOR_TICKET))
+
+            btn.callback = callback
+            view.add_item(btn)
+
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
-    @discord.ui.button(label='استلام', style=discord.ButtonStyle.green, emoji='✅', custom_id='tb_claim')
+    @discord.ui.button(label='استلام', style=discord.ButtonStyle.green, emoji='✅', custom_id='ticket_claim_btn')
     async def claim_ticket(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user.id != BOT_OWNER_ID and interaction.user.id != interaction.guild.owner_id:
             user_roles = [role.id for role in interaction.user.roles]
@@ -89,7 +126,7 @@ class TicketButtons(discord.ui.View):
         await db.claim_ticket(self.ticket_id, interaction.user.id)
         await interaction.response.send_message(embed=discord.Embed(description=f'✅ تم الاستلام بواسطة {interaction.user.mention}', color=COLOR_TICKET))
 
-    @discord.ui.button(label='إغلاق', style=discord.ButtonStyle.red, emoji='🔒', custom_id='tb_close')
+    @discord.ui.button(label='إغلاق', style=discord.ButtonStyle.red, emoji='🔒', custom_id='ticket_close_btn')
     async def close_ticket(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user.id != BOT_OWNER_ID and interaction.user.id != interaction.guild.owner_id:
             user_roles = [role.id for role in interaction.user.roles]
@@ -99,54 +136,25 @@ class TicketButtons(discord.ui.View):
 
         await db.close_ticket(self.ticket_id)
         await interaction.response.send_message(embed=create_success_embed('تم الإغلاق', 'سيتم حذف الروم...'))
+        await asyncio.sleep(2)
         await interaction.channel.delete(reason=f'Ticket {self.ticket_id} closed')
 
 
-class ProductSelect(discord.ui.View):
-    def __init__(self, ticket_id: str, products):
-        super().__init__(timeout=120)
-        self.ticket_id = ticket_id
-
-        options = []
-        for p in products[:25]:
-            options.append(discord.SelectOption(label=p['name'][:25], value=str(p['id']), description=f'{p["price"]:.2f} ج.م', emoji=get_category_emoji(p['category'])))
-
-        select = discord.ui.Select(placeholder='اختر منتج...', options=options)
-        select.callback = self.select_callback
-        self.add_item(select)
-
-    async def select_callback(self, interaction: discord.Interaction):
-        product_id = int(self.children[0].values[0])
-        product = await db.get_product(product_id)
-        if not product:
-            await interaction.response.send_message(embed=create_error_embed('خطأ', 'المنتج غير موجود'), ephemeral=True)
-            return
-
-        order_id = generate_order_id()
-        await db.create_order(order_id=order_id, user_id=interaction.user.id, product_id=product_id, quantity=1, total_price=product['price'])
-        await db.add_or_update_user(interaction.user.id, interaction.user.name)
-
-        currency = await settings.get_currency(interaction.guild.id)
-        embed = discord.Embed(title='✅ تم اختيار المنتج', color=COLOR_SUCCESS)
-        embed.add_field(name='🎮 المنتج', value=product['name'], inline=True)
-        embed.add_field(name='💰 السعر', value=format_price(product['price'], currency), inline=True)
-        embed.add_field(name='📋 رقم الطلب', value=order_id, inline=True)
-        embed.add_field(name='📱 الدفع', value='تواصل مع الأدمن لتأكيد الدفع', inline=False)
-        await interaction.response.edit_message(embed=embed, view=None)
-
-        await interaction.channel.send(embed=discord.Embed(description=f'{interaction.user.mention} اختار **{product["name"]}** ({format_price(product["price"], currency)})', color=COLOR_TICKET))
-
+# ═══════════════════════════════════════════
+# Cog الرئيسي
+# ═══════════════════════════════════════════
 
 class Tickets(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         self.bot.add_view(OpenTicketButton())
-        self.bot.add_view(TicketButtons(ticket_id='0'))
+        self.bot.add_view(TicketButtons(ticket_id='persistent_0'))
 
     @commands.command(name='ticket-panel', aliases=['لوحة_التكتات'])
     @commands.has_permissions(administrator=True)
     async def ticket_panel(self, ctx):
         embed = discord.Embed(title='🎫 مرحباً بك في الدعم الفني', description='اضغط الزر أدناه لفتح تكت جديد.', color=COLOR_TICKET)
+        embed.add_field(name='📋 كيف يعمل؟', value='1. اضغط **فتح تكت**\n2. يُنشأ روم خاص بك\n3. اختر المنتج أو تواصل مع الإدارة', inline=False)
         embed.set_footer(text='جميع التكتات سرية ومرئية لك والإدارة فقط')
         await ctx.send(embed=embed, view=OpenTicketButton())
 
@@ -162,6 +170,23 @@ class Tickets(commands.Cog):
             emoji = TICKET_STATUS.get(ticket['status'], '❓')
             user = self.bot.get_user(ticket['user_id'])
             embed.add_field(name=f'{emoji} {ticket["ticket_id"]}', value=f'👤 {user.name if user else ticket["user_id"]}', inline=True)
+        await ctx.send(embed=embed)
+
+    @commands.command(name='ticket', aliases=['تكت'])
+    @commands.has_permissions(administrator=True)
+    async def view_ticket(self, ctx, ticket_id: str):
+        ticket = await db.get_ticket(ticket_id)
+        if not ticket:
+            await ctx.send(embed=create_error_embed('خطأ', 'التكت غير موجود'))
+            return
+        embed = discord.Embed(title=f'🎫 #{ticket["ticket_id"]}', color=COLOR_TICKET)
+        user = self.bot.get_user(ticket['user_id'])
+        embed.add_field(name='👤 الزبون', value=user.mention if user else str(ticket['user_id']), inline=True)
+        embed.add_field(name='📦 الحالة', value=TICKET_STATUS.get(ticket['status'], '❓'), inline=True)
+        embed.add_field(name='📅 الإنشاء', value=ticket['created_at'], inline=True)
+        if ticket['claimed_by']:
+            claimed = self.bot.get_user(ticket['claimed_by'])
+            embed.add_field(name='✅ الاستلام', value=claimed.mention if claimed else str(ticket['claimed_by']), inline=True)
         await ctx.send(embed=embed)
 
     @commands.command(name='close', aliases=['إغلاق'])
