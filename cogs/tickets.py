@@ -142,7 +142,6 @@ class Tickets(commands.Cog):
         self.bot = bot
         self.bot.add_view(OpenTicketButton())
         self.bot.add_view(TicketButtons(ticket_id='0'))
-        self.bot.add_view(ProductSelect(ticket_id='0', products=[]))
 
     @commands.command(name='ticket-panel', aliases=['لوحة_التكتات'])
     @commands.has_permissions(administrator=True)
